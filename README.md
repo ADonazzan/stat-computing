@@ -2,8 +2,11 @@
 
 I think the most interesting part of this assignment is that by implementing one evaluator on an expression tree, we can get every different flavour of differentiation. Symbolic differentiation, forward mode, whole gradients and reverse mode depend on what tangent is used.
 
-Main choices for this assignment:
+- `algebra.py` defines `Semiring`, `Module` and `Elementary`, the `Dual` and `Nagata` number types with their arithmetic, and the modules used as tangents (`dict_module`, `linear_map_module`, `reverse_module`, ...).
+- `expr.py` defines the expression tree classes (`Var`, `Plus`, `Times`, …), the `fold` and `evaluate` functions that walk a tree, and the parser.
+- `ad.py` holds the differentiation functions for Tasks 1–4.
 
+Main choices for this assignment:
 
 - The algebraic structures (`Semiring`, `Module`, `Elementary`, `ExprAlgebra`) are plain records of functions, passed as arguments. I did not overload `+` and `*`.
 - I use the same set of tree classes for both languages. `Expr1` uses a subset of the classes, while the extended language adds `Constant` and `Unary`.
