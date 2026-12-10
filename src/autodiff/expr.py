@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
-from functools import reduce
 from typing import Any, Callable, Generic, TypeVar
 
+from . import combinators as P
 from .algebra import Semiring, UnaryFn
+from .combinators import ParseError
 
 A = TypeVar("A")  # constants
 V = TypeVar("V")  # variables
@@ -14,8 +14,6 @@ R = TypeVar("R")  # results
 
 @dataclass(frozen=True)
 class ExprAlgebra(Generic[A, V, R]):
-    """What to do at each kind of node when evaluating a tree into R."""
-
     constant: Callable[[A], R]
     value_of: Callable[[V], R]
     zero: R
@@ -118,70 +116,41 @@ expr_semiring: Semiring[Expr] = Semiring(zero=Zero(), one=One(), plus=Plus, time
 # Parser
 # ---------------------------------------------------------------------------
 
-_TOKEN = re.compile(r"\s*([()]|[^\s()]+)")
-
-_UNARY = {
-    "exp": UnaryFn.EXP,
-    "log": UnaryFn.LOG,
-    "sin": UnaryFn.SIN,
-    "cos": UnaryFn.COS,
-}
+_atom = P.regex(r"[A-Za-z_]\w*|-?\d+(?:\.\d+)?|[-+*/]")
+_sexp = P.fix(
+    lambda sexp: P.alt(_atom, P.interleave(sexp, P.space, start=P.char("("), end=P.char(")")))
+)
 
 
 def parse(source: str) -> Expr:
-    tokens = _TOKEN.findall(source)
-    if not tokens:
-        raise SyntaxError("empty expression")
-    expr, rest = _parse(tokens)
-    if rest:
-        raise SyntaxError(f"unexpected {rest[0]!r} after the expression")
-    return expr
+    match P.parse(source.strip(), P.followedBy(_sexp, P.eof)):
+        case P.Success(sexp, _):
+            return _build(sexp)
+        case failure:
+            raise ParseError(f"{failure.message} (at position {failure.pos})")
 
 
-def _parse(tokens: list[str]) -> tuple[Expr, list[str]]:
-    if not tokens:
-        raise SyntaxError("unexpected end of input")
-    head, rest = tokens[0], tokens[1:]
-    if head == ")":
-        raise SyntaxError("unexpected ')'")
-    if head != "(":
-        return _atom(head), rest
-
-    if not rest or rest[0] in "()":
-        raise SyntaxError("expected an operator after '('")
-    op, rest = rest[0], rest[1:]
-    args = []
-    while rest and rest[0] != ")":
-        arg, rest = _parse(rest)
-        args.append(arg)
-    if not rest:
-        raise SyntaxError("missing ')'")
-    return _apply(op, args), rest[1:]
-
-
-def _atom(token: str) -> Expr:
-    if token == "0":
-        return Zero()
-    if token == "1":
-        return One()
-    try:
-        return Constant(float(token))
-    except ValueError:
-        return Var(token)
-
-
-def _apply(op: str, args: list[Expr]) -> Expr:
-    n = len(args)
-    if op == "+" and n >= 2:
-        return reduce(Plus, args)
-    if op == "*" and n >= 2:
-        return reduce(Times, args)
-    if op == "-" and n == 1:
-        return Unary(UnaryFn.NEGATE, args[0])
-    if op == "-" and n == 2:
-        return Plus(args[0], Unary(UnaryFn.NEGATE, args[1]))
-    if op == "/" and n == 2:
-        return Times(args[0], Unary(UnaryFn.RECIP, args[1]))
-    if op in _UNARY and n == 1:
-        return Unary(_UNARY[op], args[0])
-    raise SyntaxError(f"cannot apply {op!r} to {n} argument(s)")
+def _build(sexp) -> Expr:
+    match sexp:
+        case ["+", a, b]:
+            return Plus(_build(a), _build(b))
+        case ["*", a, b]:
+            return Times(_build(a), _build(b))
+        case ["-", a]:
+            return Unary(UnaryFn.NEGATE, _build(a))
+        case ["-", a, b]:
+            return Plus(_build(a), Unary(UnaryFn.NEGATE, _build(b)))
+        case ["/", a, b]:
+            return Times(_build(a), Unary(UnaryFn.RECIP, _build(b)))
+        case [("exp" | "log" | "sin" | "cos") as fn, a]:
+            return Unary(UnaryFn[fn.upper()], _build(a))
+        case "0":
+            return Zero()
+        case "1":
+            return One()
+        case str() if sexp.isidentifier():
+            return Var(sexp)
+        case str() if sexp[-1].isdigit():
+            return Constant(float(sexp))
+        case _:
+            raise ParseError(f"cannot understand {sexp!r}")
