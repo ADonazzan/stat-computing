@@ -7,7 +7,7 @@ authors = [
     { name = "Andrea", email = "donazzan.andre@gmail.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = ["typing-extensions>=4.10"]
 
 [project.scripts]
 autodiff = "autodiff:main"

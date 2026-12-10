@@ -8,13 +8,13 @@ from .algebra import (
     reverse_module, semiring_module,
 )
 from .expr import (
-    Constant, Expr, ExprAlgebra, One, Plus, Times, Unary, Var, Zero,
+    Constant, Expr, ExprAlgebra, One, ParseError, Plus, Times, Unary, Var, Zero,
     expr_semiring, fold_expr, parse,
 )
 
 __all__ = [
     "Constant", "Dual", "Elementary", "Expr", "ExprAlgebra", "Module", "Nagata",
-    "One", "Plus", "Semiring", "Times", "Unary", "UnaryFn", "Var", "Zero",
+    "One", "ParseError", "Plus", "Semiring", "Times", "Unary", "UnaryFn", "Var", "Zero",
     "abstract_ad", "abstract_ad1", "deriv", "dict_module", "dual_semiring",
     "expr_semiring", "fold_expr", "forward_ad1", "forward_ad1n", "forward_ad1s",
     "function_module", "linear_map_module", "main", "nagata_algebra",

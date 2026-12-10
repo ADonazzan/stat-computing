@@ -157,3 +157,28 @@ def dict_module(d: Semiring[D]) -> Module[V, D, dict]:
         scale=lambda c, f: {v: d.times(c, x) for v, x in f.items()},
         delta=lambda v: {v: d.one},
     )
+
+
+def linear_map_module(d: Semiring[D], inner: Module[V, D, E]) -> Module[V, D, Callable[[D], E]]:
+    return Module(
+        zero=lambda _s: inner.zero,
+        add=lambda f, g: lambda s: inner.add(f(s), g(s)),
+        scale=lambda c, f: lambda s: f(d.times(c, s)),
+        delta=lambda v: lambda s: inner.scale(s, inner.delta(v)),
+    )
+
+
+def reverse_module(d: Semiring[D]) -> Module[V, D, Backprop]:
+    def delta(var: V) -> Backprop:
+        def push(seed: D, gradient: dict) -> dict:
+            gradient[var] = d.plus(gradient[var], seed) if var in gradient else seed
+            return gradient
+
+        return push
+
+    return Module(
+        zero=lambda _seed, gradient: gradient,
+        add=lambda left, right: lambda seed, gradient: left(seed, right(seed, gradient)),
+        scale=lambda coef, pullback: lambda seed, gradient: pullback(d.times(coef, seed), gradient),
+        delta=delta,
+    )
