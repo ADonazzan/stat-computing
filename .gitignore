@@ -1,0 +1,24 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+.idea
+
+# Instructions
+data-frames.pdf
+swag.pdf
+streams.pdf
+
+
+# macOS
+.DS_Store
+
+# grep demo output
+matches.txt
