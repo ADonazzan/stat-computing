@@ -1,6 +1,6 @@
 import pytest
 
-from autodiff import Constant, One, Plus, Times, Unary, UnaryFn, Var, Zero, parse
+from autodiff import Constant, One, ParseError, Plus, Times, Unary, UnaryFn, Var, Zero, parse
 
 
 def test_example1():
@@ -14,19 +14,20 @@ def test_atoms():
     assert parse("0") == Zero()
     assert parse("1") == One()
     assert parse("2.5") == Constant(2.5)
-
-
-def test_more_than_two_arguments_nest_to_the_left():
-    assert parse("(+ a b c)") == Plus(Plus(Var("a"), Var("b")), Var("c"))
+    assert parse("-3") == Constant(-3.0)
 
 
 def test_subtraction_division_and_functions():
+    assert parse("(- a)") == Unary(UnaryFn.NEGATE, Var("a"))
     assert parse("(- a b)") == Plus(Var("a"), Unary(UnaryFn.NEGATE, Var("b")))
     assert parse("(/ a b)") == Times(Var("a"), Unary(UnaryFn.RECIP, Var("b")))
-    assert parse("(sin a)") == Unary(UnaryFn.SIN, Var("a"))
+    assert parse("(sin (* 2 x))") == Unary(UnaryFn.SIN, Times(Constant(2.0), Var("x")))
 
 
-@pytest.mark.parametrize("bad", ["", "(+ x", "(+ x y))", "(+ x)", "()", "(sin x y)", ")"])
+@pytest.mark.parametrize(
+    "bad",
+    ["", "(+ x", "(+ x y))", "(+ x)", "(+ x y z)", "()", "(sin x y)", ")", "(x y)", "x y", "2x", "(foo x)", "+"],
+)
 def test_malformed_input(bad):
-    with pytest.raises(SyntaxError):
+    with pytest.raises(ParseError):
         parse(bad)

@@ -24,6 +24,29 @@ from autodiff import (
 
 EXAMPLE1 = Times(Var("z"), Plus(Var("x"), Times(Var("x"), Var("y"))))
 
+POINT = {"x": 2.0, "y": 10.0, "z": -1.0}
+
+SIMPLE = [
+    "(* z (+ x (* x y)))",
+    "(+ (* x y) (* y z))",
+    "(* x x)",
+    "(* (* x x) x)",
+    "(+ x 1)",
+    "(* x 0)",
+    "y",
+    "1",
+]
+
+
+@pytest.fixture
+def value_of():
+    return POINT.__getitem__
+
+
+@pytest.fixture(params=SIMPLE)
+def simple_expr(request):
+    return parse(request.param)
+
 
 def test_evaluate_example(value_of):
     assert EXAMPLE1.evaluate(value_of, number_semiring) == -22.0
@@ -60,7 +83,7 @@ def test_symbolic_d1_agrees_with_deriv(simple_expr, wrt):
 
 @pytest.mark.parametrize("wrt", ["x", "y", "z"])
 def test_forward_is_evaluated_symbolic(simple_expr, value_of, wrt):
-    """Question 4: forwardAD1 valueOf x = map (eval valueOf) . symbolicD1 x"""
+    """Question 4"""
     symbolic = symbolic_d1(wrt, simple_expr)
     evaluated = Dual(
         symbolic.primal.evaluate(value_of, number_semiring),
@@ -74,7 +97,7 @@ def test_evaluate_rejects_the_extended_language(value_of):
         parse("(sin x)").evaluate(value_of, number_semiring)
 
 
-# --- Tasks 2 and 3: whole gradients ----------------------------------------
+# --- Tasks 2 and 3 ----------------------------------------
 
 VARIABLES = ["x", "y", "z"]
 
